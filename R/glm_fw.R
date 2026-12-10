@@ -345,9 +345,9 @@ glm_fw <- function(data,
         OR <-
           exp(out.res[, 1])
         lower.EXP <-
-          exp(exp(out.res[, 1]) - (1.96*out.res[, 2]))
+          exp(out.res[, 1] - (1.96*out.res[, 2]))
         upper.EXP <-
-          exp(exp(out.res[, 1]) + (1.96*out.res[, 2]))
+          exp(out.res[, 1] + (1.96*out.res[, 2]))
         model.res <-
           data.frame(cbind(out.res, OR, lower.EXP, upper.EXP))
         names(model.res) <- c("Estimate", "Std Error", "Z value",
