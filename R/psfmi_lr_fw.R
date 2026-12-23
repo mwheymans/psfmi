@@ -59,6 +59,7 @@ psfmi_lr_fw <- function(data, nimp, impvar, Outcome, P, p.crit, method, keep.P)
     
     P_D1 <- P_D2 <- P_D3 <- P_D4 <- P_MPR <- P_RR <-
       RR.model <- fm_step <- as.list(rep(0, length(P)))
+    P_RR_term <- character(length(P))
     
     # Loop k, to pool models in multiply imputed datasets
     for (k in 1:length(P)) {
@@ -330,6 +331,13 @@ psfmi_lr_fw <- function(data, nimp, impvar, Outcome, P, p.crit, method, keep.P)
         RR <- data.frame(RR.model[[k]])[, c(1,6)]
         names(RR)[2] <- c("p-value RR")
         P_RR[[k]] <- RR
+        term_labels <- attr(terms(fm), "term.labels")
+        term_parts <- unlist(strsplit(str_replace(P[k], "[*]", ":"), ":"))
+        term_idx <- which(vapply(term_labels, function(lbl) {
+          lbl_parts <- unlist(strsplit(lbl, ":"))
+          setequal(lbl_parts, term_parts) && length(lbl_parts) == length(term_parts)
+        }, logical(1)))
+        P_RR_term[k] <- names(coef(fit[[1]]))[attr(model.matrix(fit[[1]]), "assign") == term_idx][1]
       }
       
       # Extract regression formula's
@@ -346,7 +354,7 @@ psfmi_lr_fw <- function(data, nimp, impvar, Outcome, P, p.crit, method, keep.P)
     if(method=="RR"){
       P_RR_id <- P
       P_RR_id <- P_RR_id %>% str_replace("[*]", ":")
-      p.pool <- data.frame("Pvalue"=do.call("rbind", purrr::pmap(list(x=P_RR, y=as.list(P_RR_id)),
+      p.pool <- data.frame("Pvalue"=do.call("rbind", purrr::pmap(list(x=P_RR, y=as.list(P_RR_term)),
                                                                  function(x, y) { x[x[, "term"] == y, -1] }) ))
       row.names(p.pool) <- P_RR_id
       names(p.pool) <- paste("p-value", method)

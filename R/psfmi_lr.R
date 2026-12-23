@@ -193,13 +193,19 @@ psfmi_lr <- function(data,
   if (!(is.data.frame(data)))
     stop("Data should be a data frame")
   data <- data.frame(as_tibble(data))
-  data <- mutate_if(data, is.factor, ~ as.numeric(as.character(.x)))
   if(!all(data[Outcome]==1 | data[Outcome]==0))
     stop("Outcome should be a 0 - 1 variable")
+  if (is.factor(data[[Outcome]]))
+    data[[Outcome]] <- as.numeric(as.character(data[[Outcome]]))
   if ((nvar <- ncol(data)) < 2)
     stop("Data should contain at least two columns")
   if(is_empty(impvar))
     stop("Imputation variable is not defined")
+  if (is.factor(data[[impvar]])) {
+    imp_num <- suppressWarnings(as.numeric(as.character(data[[impvar]])))
+    if (!any(is.na(imp_num)))
+      data[[impvar]] <- imp_num
+  }
   if(is_empty(method)) method="RR"
   if(all(!is_empty(cat.P) | !is_empty(s.P)) & method=="RR")
     stop("Categorical or spline variables in model, 
@@ -241,6 +247,12 @@ psfmi_lr <- function(data,
     stop("\n", "Predictor(s) - ", P.mis,
          "- not available in dataset", "\n\n")
   }
+  has_multilevel_factor <- any(vapply(P.check, function(x) {
+    is.factor(data[[x]]) && nlevels(droplevels(data[[x]])) > 2
+  }, logical(1)))
+  if (has_multilevel_factor && method == "RR")
+    stop("Categorical or spline variables in model, 
+         define selection method: D1, D2, D3, D4 or MPR")
   if(!is_empty(int.P)) {
     int.P.check <- lapply(int.P[grep("[*]", int.P)],
                           function(x) { unlist(strsplit(x, split="[*]")) })
